@@ -13,7 +13,7 @@ jobs:
           MYSQL_DATABASE: portfolio_ci
           MYSQL_USER: portfolio_ci
           MYSQL_PASSWORD: ephemeral-ci-only
-          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_ROOT_PASSWORD: disposable-ci-root-only
         ports: ['3306:3306']
         options: --health-cmd="mysqladmin ping -h localhost" --health-interval=5s --health-timeout=3s --health-retries=30
       redis:
@@ -64,6 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           export APP_KEY="base64:$(openssl rand -base64 32)"
+          docker exec "${{ job.services.mysql.id }}" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$1"' sh 'SET GLOBAL log_bin_trust_function_creators = 1;'
           php artisan migrate --force
           php ci/services.php
           CACHE_STORE=array XDEBUG_MODE=off vendor/bin/pest --colors=never --fail-on-warning --log-junit build/mysql.xml | tee build/mysql-pest.log
@@ -78,8 +79,10 @@ jobs:
           export HTTP_PORT=18080
           export COMPOSE_PROJECT_NAME=portfolio-ci
           trap 'docker compose down -v --remove-orphans' EXIT
+          docker compose up -d --wait --wait-timeout 120 mysql redis
+          docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$1"' sh 'SET GLOBAL log_bin_trust_function_creators = 1;'
+          docker compose run --rm --build --no-deps app php artisan migrate --force
           docker compose up -d --build --wait --wait-timeout 120
-          docker compose exec -T app php artisan migrate --force
           docker compose exec -T app php artisan --version
           for i in $(seq 1 30); do
             if curl --fail --silent --max-time 4 http://127.0.0.1:18080/up >/dev/null; then break; fi
