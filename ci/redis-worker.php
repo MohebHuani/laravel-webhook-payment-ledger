@@ -78,7 +78,27 @@ try {
     if ($entries->count() !== 2 || Queue::connection('redis')->size($queue) !== 0) {
         throw new RuntimeException('Replay changed the postings or left queued work');
     }
-    echo json_encode(['status' => 'PASS', 'dispatch_processes' => 4, 'unique_jobs' => $count, 'postings' => 2, 'debit_minor' => 500, 'credit_minor' => 500, 'replay_unchanged' => true], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
+    // A real failed worker must retain the event and record the terminal failure.
+    $recoverId = (string) Str::uuid();
+    $recoverBody = json_encode(['payment_intent_id' => $recoverId, 'amount_minor' => 300, 'currency' => 'USD'], JSON_THROW_ON_ERROR);
+    $recoverEvent = DB::table('webhook_events')->insertGetId(['provider' => 'demo', 'external_event_id' => $recoverId, 'event_type' => 'payment.captured', 'payload' => $recoverBody, 'payload_hash' => hash('sha256', $recoverBody), 'processing_status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+    $failedBefore = DB::table('failed_jobs')->count();
+    $job = new ProcessPaymentWebhookJob($recoverEvent);
+    $job->tries = 1;
+    dispatch($job);
+    $run();
+    gate(DB::table('webhook_events')->where('id', $recoverEvent)->value('processing_status') === 'failed' && DB::table('failed_jobs')->count() === $failedBefore + 1 && Queue::connection('redis')->size($queue) === 0, 'Terminal worker failure was not retained');
+    gate(DB::table('ledger_entries')->where('payment_intent_id', $recoverId)->count() === 0, 'Failed event posted money');
+    DB::table('payment_intents')->insert(['id' => $recoverId, 'merchant_id' => 'ci-redis', 'amount_minor' => 300, 'currency' => 'USD', 'status' => 'pending']);
+    (new Process([PHP_BINARY, 'artisan', 'ledger:recover', '--failed-id='.$recoverEvent, '--no-interaction'], $root, null, null, 30))->mustRun();
+    gate(Queue::connection('redis')->size($queue) === 1, 'Redrive was not queued');
+    $run();
+    $recovered = DB::table('ledger_entries')->where('payment_intent_id', $recoverId);
+    gate(DB::table('webhook_events')->where('id', $recoverEvent)->value('processing_status') === 'processed' && $recovered->count() === 2
+        && (int) (clone $recovered)->where('direction', 'debit')->sum('amount_minor') === 300
+        && (int) (clone $recovered)->where('direction', 'credit')->sum('amount_minor') === 300
+        && Queue::connection('redis')->size($queue) === 0, 'Redrive integrity failed');
+    echo json_encode(['status' => 'PASS', 'terminal_failure_retained' => true, 'redrive_balanced' => true, 'dispatch_processes' => 4, 'unique_jobs' => $count, 'postings' => 2, 'debit_minor' => 500, 'credit_minor' => 500, 'replay_unchanged' => true], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage().PHP_EOL);
     exit(1);

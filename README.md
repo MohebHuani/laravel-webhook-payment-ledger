@@ -32,3 +32,11 @@ The local SQLite service benchmark measured 220 captures, 440 postings and three
 **Reproduce:** `benchmarks/mysql-concurrency.php` exercises the posting service, not ingress. Use only a disposable schema and follow the guards in the script. Use `php artisan list` for reconciliation and recovery commands.
 
 Read [architecture](ARCHITECTURE.md), [decision record](docs/adr/0001-consistency-boundary.md), [OpenAPI](docs/openapi.yaml), [Postman requests](docs/postman.collection.json), [test instructions](docs/TESTING.md) and the [license proposal](docs/LICENSE-PROPOSAL.md). Supply tokens in a private local Postman environment. 
+
+## Verified engineering evidence — 28 November 2026
+
+The private hosted [CI run](https://github.com/MohebHuani/laravel-webhook-payment-ledger/actions/runs/46156357845) succeeded for commit `f9e5e55e55d5ac226869ee069a9650306f9e88c3` on Ubuntu 24.04 with PHP 8.3 / Laravel 12.74.0. SQLite and MySQL each passed 16 tests / 83 assertions; SQLite application statement coverage 178/187 (95.19%). Composer locked audit reported no known advisories at the time. Docker Compose build, migrations, loopback /up, service health and non-root application execution succeeded.
+
+Four independent Redis dispatch processes produced one unique queued job, two balanced postings (500 minor units each), and unchanged postings on replay. Prior local MySQL HTTP concurrency: 60 requests in five rounds; 15 duplicate webhooks rejected/ignored and 10 balanced entries.
+
+The closure branch adds a failed-job migration and a terminal-failure/redrive test. Full crash/restart and restore drills are not yet proven. See [acceptance scope](docs/ACCEPTANCE.md), [security](docs/SECURITY.md) and [deployment](docs/DEPLOYMENT.md). No production deployment, CD pipeline, independent penetration test or universal security guarantee is claimed.
