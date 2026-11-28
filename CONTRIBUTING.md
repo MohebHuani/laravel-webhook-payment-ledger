@@ -1,0 +1,3 @@
+# Contributing
+
+Use synthetic data in a disposable database. Do not copy keys or recordings from a real deployment. When changing money movement, signatures or idempotency, add a regression that observes both the returned result and the persisted debit/credit rows. Run Composer validation, Pest, Pint and Larastan using the checked-in configuration. Report the exact database, queue and cache drivers used. Include migrations, compatibility notes and a rollback procedure for schema changes.

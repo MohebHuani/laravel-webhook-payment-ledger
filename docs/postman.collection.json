@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "Payment intent and capture ledger",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use disposable local fixtures. Set sensitive values in a local environment only. For webhook examples sign the exact substituted body with a current timestamp."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Reserve an intent with a merchant-scoped key",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{requestKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/payment-intents",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"currency\":\"USD\",\"amount_minor\":2500}"
+        }
+      }
+    },
+    {
+      "name": "Read an owned intent",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/payment-intents/{{intentId}}"
+      }
+    },
+    {
+      "name": "Read entries after checking intent ownership",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/ledger/{{intentId}}"
+      }
+    },
+    {
+      "name": "Ingest a signed synthetic capture",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Webhook-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Webhook-Signature",
+            "value": "{{signature}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/webhooks/demo",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event_id\":\"{{eventId}}\",\"event_type\":\"payment.captured\",\"payment_intent_id\":\"{{intentId}}\",\"currency\":\"USD\",\"amount_minor\":2500}"
+        }
+      }
+    },
+    {
+      "name": "Application health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/up"
+      }
+    }
+  ]
+}

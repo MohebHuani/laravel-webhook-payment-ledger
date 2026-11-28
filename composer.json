@@ -1,0 +1,42 @@
+{
+    "name":  "mohebhuani/laravel-webhook-payment-ledger",
+    "type":  "project",
+    "description":  "Idempotent payment orchestration and double-entry ledger engine built with Laravel 12, PHP 8.3, MySQL 8, and Redis.",
+    "license":  "MIT",
+    "require":  {
+                    "php":  "^8.3",
+                    "laravel/framework":  "^12.0"
+                },
+    "require-dev":  {
+                        "larastan/larastan":  "^3.0",
+                        "laravel/pint":  "^1.15",
+                        "pestphp/pest":  "^3.8",
+                        "pestphp/pest-plugin-laravel":  "^3.2",
+        "mockery/mockery": "^1.6"
+                    },
+    "autoload":  {
+                     "psr-4":  {
+                                   "App\\":  "app/",
+                                   "Database\\Factories\\":  "database/factories/",
+                                   "Database\\Seeders\\":  "database/seeders/"
+                               }
+                 },
+    "autoload-dev":  {
+                         "psr-4":  {
+                                       "Tests\\":  "tests/"
+                                   }
+                     },
+    "scripts":  {
+                    "test":  "pest",
+                    "analyse":  "phpstan analyse --level=6 --memory-limit=512M",
+                    "lint":  "pint --test"
+                },
+    "suggest":  {
+                    "laravel/horizon":  "Optional Redis queue dashboard on Linux"
+                },
+    "config":  {
+                   "allow-plugins":  {
+                                         "pestphp/pest-plugin":  true
+                                     }
+               }
+}
