@@ -31,7 +31,7 @@ The local SQLite service benchmark measured 220 captures, 440 postings and three
 
 **Reproduce:** `benchmarks/mysql-concurrency.php` exercises the posting service, not ingress. Use only a disposable schema and follow the guards in the script. Use `php artisan list` for reconciliation and recovery commands.
 
-Read [architecture](ARCHITECTURE.md), [decision record](docs/adr/0001-consistency-boundary.md), [OpenAPI](docs/openapi.yaml), [Postman requests](docs/postman.collection.json), [test instructions](docs/TESTING.md) and the [license proposal](docs/LICENSE-PROPOSAL.md). Supply tokens in a private local Postman environment. 
+Read [architecture](ARCHITECTURE.md), [decision record](docs/adr/0001-consistency-boundary.md), [OpenAPI](docs/openapi.yaml), [Postman requests](docs/postman.collection.json), [test instructions](docs/TESTING.md) and the [MIT license](LICENSE). Supply tokens in a private local Postman environment.
 
 ## Verified engineering evidence — 28 November 2026
 
@@ -40,3 +40,7 @@ The private hosted [CI run](https://github.com/MohebHuani/laravel-webhook-paymen
 Four independent Redis dispatch processes produced one unique queued job, two balanced postings (500 minor units each), and unchanged postings on replay. Prior local MySQL HTTP concurrency: 60 requests in five rounds; 15 duplicate webhooks rejected/ignored and 10 balanced entries.
 
 The closure branch adds a failed-job migration and a terminal-failure/redrive test. Full crash/restart and restore drills are not yet proven. See [acceptance scope](docs/ACCEPTANCE.md), [security](docs/SECURITY.md) and [deployment](docs/DEPLOYMENT.md). No production deployment, CD pipeline, independent penetration test or universal security guarantee is claimed.
+
+## V8 verified acceptance
+
+[Manual CI run 46194415474](https://github.com/MohebHuani/laravel-webhook-payment-ledger/actions/runs/46194415474) completed successfully on 28 November 2026 at the exact V8 commit. Each of SQLite and MySQL passed 16 tests / 83 assertions. The real Redis, isolated image build and strict Trivy HIGH/CRITICAL gates passed at the run date. See [acceptance record](docs/ACCEPTANCE.md) for evidence limitations and scope. This is a personal engineering reference, not a deployed production service.
