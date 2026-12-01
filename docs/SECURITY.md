@@ -6,4 +6,6 @@ Four independent Redis dispatch processes produced one unique queued job, two ba
 
 The closure branch adds a failed-job migration and a terminal-failure/redrive test. Full crash/restart and restore drills are not yet proven.
 
-Container vulnerability scan is configured on the closure branch, not yet passed. Failed-job payloads and exception details are sensitive operational records; restrict access and define retention. No claim of OWASP certification, no production data, no public release. See [threat model](THREAT-MODEL.md), [acceptance](ACCEPTANCE.md) and [operations](OPERATIONS-RUNBOOK.md).
+The strict container scan gate passed on the V8 closure commit at the run date. Failed-job payloads and exception details are sensitive operational records; restrict access and define retention. No claim of OWASP certification, no production data, no public release. See [threat model](THREAT-MODEL.md), [acceptance](ACCEPTANCE.md) and [operations](OPERATIONS-RUNBOOK.md).
+
+V8 evidence: [run 46194415474](https://github.com/MohebHuani/laravel-webhook-payment-ledger/actions/runs/46194415474), 28 November 2026. Strict Trivy exit gate passed; raw logs and successful job metadata were preserved. The individual scanner JSON is currently unavailable; results are historical, not a guarantee of current dependency security. See [V8 acceptance](ACCEPTANCE.md).
